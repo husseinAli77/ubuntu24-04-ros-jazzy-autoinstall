@@ -1,0 +1,62 @@
+#cloud-config # Complete autoinstall.yaml for ROS Jazzy Classroom VM
+autoinstall:
+  version: 1
+
+  locale: en_US.UTF-8
+  keyboard:
+    layout: us
+
+  timezone: Asia/Seoul
+
+  identity:
+    hostname: ros-jazzy-vm
+    username: student
+    password: "$6$Saltsalt$8fizslqKVvuw2kS/j/EdS/gNgw5Qad7cTtv0TSFuWKuMzSKoiaC9BCl8qtVgZVtSeQuHHQAJF8g4tNTSCHGpT."
+    # password is: student
+
+  ssh:
+    install-server: true
+
+  storage:
+    layout:
+      name: direct
+
+  packages:
+    - git
+    - curl
+    - build-essential
+    - python3-pip
+    - python3-colcon-common-extensions
+    - software-properties-common
+
+  late-commands:
+    # Add ROS key and repository
+    - curtin in-target --target=/target bash -c "sudo apt install curl -y"
+    - curtin in-target --target=/target bash -c "sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg"
+    - curtin in-target --target=/target bash -c "echo 'deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu noble main' | sudo tee /etc/apt/sources.list.d/ros2.list"
+
+    # Install ROS Jazzy Desktop
+    - curtin in-target --target=/target apt-get update
+    - curtin in-target --target=/target apt-get install ros-jazzy-desktop -y
+
+    # Create ROS workspace
+    - curtin in-target --target=/target bash -c "mkdir -p /home/student/ros2_ws/src"
+    - curtin in-target --target=/target bash -c "chown -R student:student /home/student/ros2_ws"
+
+    # Add ROS source to bashrc
+    - curtin in-target --target=/target bash -c "echo 'source /opt/ros/jazzy/setup.bash' >> /home/student/.bashrc"
+    - curtin in-target --target=/target bash -c "echo 'source /home/student/ros2_ws/install/setup.bash' >> /home/student/.bashrc"
+
+    # Install Python extras
+    - curtin in-target --target=/target pip install numpy matplotlib
+
+    # VSCode
+    - curtin in-target --target=/target snap install code --classic
+
+    # Clean cache
+    - curtin in-target --target=/target apt-get autoremove -y
+    - curtin in-target --target=/target apt-get clean
+
+  user-data:
+    disable_root: false
+
